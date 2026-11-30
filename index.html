@@ -837,7 +837,7 @@ window.IZLEME = (function(){
     var ah = opt("buay", "Bu ay") + opt("tum", "Tüm dönem");
     dl.aylar.forEach(function(a){
       ah += '<optgroup label="' + V.ayEtiket(a) + '">' + opt("ay:" + a, V.ayEtiket(a) + " · tüm ay") +
-        dl.haftalar.filter(function(h){ return h.slice(0,7) === a; }).map(function(h){ return opt("hafta:" + h, O.haftaEtiket(h) + (h === bu ? " (bu hafta)" : "")); }).join("") + '</optgroup>';
+        dl.haftalar.filter(function(h){ return h.slice(0,7) === a; }).map(function(h){ return opt("hafta:" + h, O.haftaEtiket(h).replace(/ \d{4}$/, "") + (h === bu ? " (bu hafta)" : "")); }).join("") + '</optgroup>';
     });
     $("donemSec").innerHTML = ah;
     var donemAd = D.mod === "hafta" ? O.haftaEtiket(D.anahtar) + " haftası" : D.mod === "ay" ? V.ayEtiket(D.anahtar) : "Tüm dönemler";
