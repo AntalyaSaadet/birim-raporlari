@@ -688,15 +688,7 @@ window.IZLEME = (function(){
 <main class="sar">
   <!-- 1. Dönem + teslim durumu -->
   <div class="filtre">
-    <div>
-      <span class="etk" id="donemEtk">Dönem</span>
-      <div class="secim" role="group" aria-labelledby="donemEtk">
-        <button type="button" data-mod="hafta" aria-pressed="true">Hafta</button>
-        <button type="button" data-mod="ay" aria-pressed="false">Ay</button>
-        <button type="button" data-mod="tum" aria-pressed="false">Tüm dönemler</button>
-      </div>
-    </div>
-    <div id="donemSecKap"><label class="etk" for="donemSec" id="donemSecEtk">Hafta</label><select id="donemSec"></select></div>
+    <div id="donemSecKap"><label class="etk" for="donemSec">Dönem</label><select id="donemSec" aria-label="Dönem"></select></div>
     <div class="durum" id="durum"></div>
     <button class="btn kirmizi" id="yenile" type="button">↻ Yenile</button>
   </div>
@@ -840,10 +832,14 @@ window.IZLEME = (function(){
     if (D.mod === "hafta" && (!D.anahtar || dl.haftalar.indexOf(D.anahtar) < 0)) D.anahtar = varsayilanHafta(veri);
     if (D.mod === "ay" && (!D.anahtar || dl.aylar.indexOf(D.anahtar) < 0)) D.anahtar = V.buHafta().slice(0,7);
     var bu = V.buHafta();
-    $("donemSecKap").style.display = D.mod === "tum" ? "none" : "";
-    $("donemSecEtk").textContent = D.mod === "ay" ? "Ay" : "Hafta";
-    $("donemSec").innerHTML = (D.mod === "ay" ? dl.aylar.map(function(a){ return '<option value="' + a + '"' + (a === D.anahtar ? " selected" : "") + '>' + V.ayEtiket(a) + (a === bu.slice(0,7) ? " (bu ay)" : "") + '</option>'; })
-      : dl.haftalar.map(function(h){ return '<option value="' + h + '"' + (h === D.anahtar ? " selected" : "") + '>' + O.haftaEtiket(h) + (h === bu ? " (bu hafta)" : "") + '</option>'; })).join("");
+    var buAy = bu.slice(0,7), sec = D.buAy ? "buay" : D.mod === "tum" ? "tum" : D.mod + ":" + D.anahtar;
+    var opt = function(v, ad){ return '<option value="' + v + '"' + (v === sec ? " selected" : "") + '>' + ad + '</option>'; };
+    var ah = opt("buay", "Bu ay") + opt("tum", "Tüm dönem");
+    dl.aylar.forEach(function(a){
+      ah += '<optgroup label="' + V.ayEtiket(a) + '">' + opt("ay:" + a, V.ayEtiket(a) + " · tüm ay") +
+        dl.haftalar.filter(function(h){ return h.slice(0,7) === a; }).map(function(h){ return opt("hafta:" + h, O.haftaEtiket(h) + (h === bu ? " (bu hafta)" : "")); }).join("") + '</optgroup>';
+    });
+    $("donemSec").innerHTML = ah;
     var donemAd = D.mod === "hafta" ? O.haftaEtiket(D.anahtar) + " haftası" : D.mod === "ay" ? V.ayEtiket(D.anahtar) : "Tüm dönemler";
     $("donemYazi").textContent = donemAd;
 
@@ -898,13 +894,11 @@ window.IZLEME = (function(){
     $("karolar").innerHTML = h;
   }
 
-  document.querySelectorAll(".secim button").forEach(function(b){
-    b.addEventListener("click", function(){
-      document.querySelectorAll(".secim button").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      D.mod = b.dataset.mod; D.anahtar = null; teslimCiz();
-    });
+  $("donemSec").addEventListener("change", function(e){
+    var d = e.target.value; D.buAy = d === "buay";
+    if (D.buAy) { D.mod = "ay"; D.anahtar = V.buHafta().slice(0,7); } else { var v = d.split(":"); D.mod = v[0]; D.anahtar = v[1] || null; }
+    teslimCiz();
   });
-  $("donemSec").addEventListener("change", function(e){ D.anahtar = e.target.value; teslimCiz(); });
 
   /* ================= resmî site içerikleri ================= */
   var B = A.BAGLANTI;
