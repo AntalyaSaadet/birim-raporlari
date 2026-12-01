@@ -645,8 +645,7 @@ window.IZLEME = (function(){
       <div class="izgara" style="margin-top:12px">
         <div><label for="sIlce">İlçe <span class="zorunlu">*</span></label><select id="sIlce"></select></div>
         <div><label for="sGiren">Raporu giren (Ad Soyad) <span class="zorunlu">*</span></label><input id="sGiren" type="text" autocomplete="name" maxlength="80"></div>
-        <div><label for="sHafta">Raporun haftası <span class="zorunlu">*</span></label><select id="sHafta"></select></div>
-        <div><label for="sTarih">Birim toplantı tarihi <span class="ist">(isteğe bağlı)</span></label><input id="sTarih" type="date"></div>
+        <div><label>Kayıt zamanı</label><div id="sZaman" style="padding:10px 12px;border:1px dashed #d6d3cc;border-radius:8px;background:#f7f6f3;font-variant-numeric:tabular-nums">—</div><div class="hafta-bilgi" id="sHaftaBilgi">Gönderdiğiniz anın tarihi ve saati otomatik kaydedilir.</div></div>
       </div>
     </section>
     <section class="kart">
@@ -899,11 +898,13 @@ window.IZLEME = (function(){
   var V = window.VERI, STK_AYAR = null, STK_HAZIR = null;
   secenekDoldur($("sIlce"), A.ILCELER, "İlçe seçin…", oku("br_s_ilce"));
   $("sGiren").value = oku("br_s_giren");
-  (function(){
-    var h = V.buHafta(), s = "";
-    for (var i = 0; i < 8; i++) { s += '<option value="' + h + '">' + O.haftaEtiket(h) + (i === 0 ? " (bu hafta)" : i === 1 ? " (geçen hafta)" : "") + '</option>'; h = V.haftaKaydir(h, -1); }
-    $("sHafta").innerHTML = s;
-  })();
+  function stkZamanGoster(){
+    var d = new Date(), h = V.buHafta();
+    $("sZaman").textContent = O.pad(d.getDate()) + "." + O.pad(d.getMonth() + 1) + "." + d.getFullYear() + " " + O.pad(d.getHours()) + ":" + O.pad(d.getMinutes()) + " (otomatik)";
+    $("sHaftaBilgi").textContent = "Rapor " + O.haftaEtiket(h) + " haftasına kaydedilecek.";
+  }
+  stkZamanGoster();
+  setInterval(stkZamanGoster, 30000);
   function stkCiz(t){
     var g = 0;
     $("sKalemler").innerHTML = t.gruplar.map(function(grup){
@@ -926,7 +927,7 @@ window.IZLEME = (function(){
   $("ekranStk").addEventListener("submit", function(ev){
     ev.preventDefault(); mesaj();
     if (!STK_AYAR) return mesaj("hata", "Form henüz yüklenmedi, lütfen birkaç saniye sonra tekrar deneyin.");
-    var ilce = $("sIlce").value, giren = $("sGiren").value.trim().replace(/\s+/g, " "), hafta = $("sHafta").value, tarih = $("sTarih").value;
+    var ilce = $("sIlce").value, giren = $("sGiren").value.trim().replace(/\s+/g, " "), hafta = V.buHafta(), tarih = O.ymd(new Date());
     if (!ilce) return mesaj("hata", "Lütfen ilçenizi seçin.");
     if (giren.length < 3 || giren.indexOf(" ") < 0) return mesaj("hata", "Lütfen adınızı ve soyadınızı birlikte yazın.");
     var hata = "", kontrol = function(x, ad){ if (x !== "" && !/^\d+$/.test(x)) hata = hata || (ad + ": yalnızca 0 veya pozitif tam sayı girin."); };
