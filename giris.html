@@ -618,7 +618,7 @@ window.IZLEME = (function(){
       <div class="izgara" style="margin-top:12px">
         <div><label for="eIlce">İlçe <span class="zorunlu">*</span></label><select id="eIlce"></select></div>
         <div><label for="eGiren">Raporu giren (Ad Soyad) <span class="zorunlu">*</span></label><input id="eGiren" type="text" autocomplete="name" maxlength="80"></div>
-        <div><label for="eTarih">Rapor tarihi <span class="zorunlu">*</span></label><input id="eTarih" type="date"><div class="hafta-bilgi" id="eHafta"></div></div>
+        <div><label>Kayıt zamanı</label><div id="eZaman" style="padding:10px 12px;border:1px dashed #d6d3cc;border-radius:8px;background:#f7f6f3;font-variant-numeric:tabular-nums">—</div><div class="hafta-bilgi" id="eHafta">Gönderdiğiniz anın tarihi ve saati otomatik kaydedilir.</div></div>
       </div>
     </section>
     <section class="kart">
@@ -827,10 +827,11 @@ window.IZLEME = (function(){
      ===================================================== */
   function bugun(){ return O.ymd(new Date()); }
   function egitimHaftaGoster(){
-    var t = $("eTarih").value, h = O.isoHafta(t);
-    if (!h) { $("eHafta").textContent = ""; return; }
+    var d = new Date(), t = bugun(), h = O.isoHafta(t);
+    $("eZaman").textContent = O.pad(d.getDate()) + "." + O.pad(d.getMonth() + 1) + "." + d.getFullYear() + " " + O.pad(d.getHours()) + ":" + O.pad(d.getMinutes()) + " (otomatik)";
+    if (!h) return;
     var pzt = O.isoPazartesi(h.yil, h.hafta);
-    $("eHafta").textContent = h.yil + " · " + h.hafta + ". hafta (" + O.haftaEtiket(O.ymd(pzt)) + ")";
+    $("eHafta").textContent = "Rapor " + h.yil + " · " + h.hafta + ". hafta (" + O.haftaEtiket(O.ymd(pzt)) + ") haftasına kaydedilecek.";
   }
   function egitimKategorileriCiz(){
     var t = EGITIM_TANIM;
@@ -849,18 +850,18 @@ window.IZLEME = (function(){
   }
   secenekDoldur($("eIlce"), A.ILCELER, "İlçe seçin…", oku("br_e_ilce"));
   $("eGiren").value = oku("br_e_giren");
-  $("eTarih").value = bugun(); egitimHaftaGoster();
-  $("eTarih").addEventListener("change", egitimHaftaGoster);
+  egitimHaftaGoster();
+  setInterval(egitimHaftaGoster, 30000);
 
   function egitimAc(){ goster("ekranEgitim"); egitimYukle().catch(function(){}); }
 
   $("ekranEgitim").addEventListener("submit", function(ev){
     ev.preventDefault(); mesaj();
     if (!EGITIM_TANIM) return mesaj("hata", "Form henüz yüklenmedi, lütfen birkaç saniye sonra tekrar deneyin.");
-    var ilce = $("eIlce").value, giren = $("eGiren").value.trim(), tarih = $("eTarih").value;
+    var ilce = $("eIlce").value, giren = $("eGiren").value.trim(), tarih = bugun();
     if (!ilce) return mesaj("hata", "Lütfen ilçenizi seçin.");
     if (giren.length < 3 || giren.indexOf(" ") < 0) return mesaj("hata", "Lütfen adınızı ve soyadınızı birlikte yazın.");
-    var h = O.isoHafta(tarih); if (!h) return mesaj("hata", "Lütfen rapor tarihini seçin.");
+    var h = O.isoHafta(tarih); if (!h) return mesaj("hata", "Tarih hesaplanamadı, lütfen sayfayı yenileyin.");
     var hata = "", kontrol = function(x, ad){ if (x !== "" && !/^\d+$/.test(x)) hata = hata || (ad + ": yalnızca 0 veya pozitif tam sayı girin."); };
     var v = { ilce:ilce, giren:giren, tarih:tarih, uye:$("eUye").value.trim(), katilim:$("eKatilim").value.trim(), aciklama:$("eAciklama").value, degerler:{} };
     kontrol(v.uye, "Birim üye sayısı"); kontrol(v.katilim, "Toplantı katılım sayısı");
