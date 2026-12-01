@@ -618,7 +618,6 @@ window.IZLEME = (function(){
       <div class="izgara" style="margin-top:12px">
         <div><label for="eIlce">İlçe <span class="zorunlu">*</span></label><select id="eIlce"></select></div>
         <div><label for="eGiren">Raporu giren (Ad Soyad) <span class="zorunlu">*</span></label><input id="eGiren" type="text" autocomplete="name" maxlength="80"></div>
-        <div><label>Kayıt zamanı</label><div id="eZaman" style="padding:10px 12px;border:1px dashed #d6d3cc;border-radius:8px;background:#f7f6f3;font-variant-numeric:tabular-nums">—</div><div class="hafta-bilgi" id="eHafta">Gönderdiğiniz anın tarihi ve saati otomatik kaydedilir.</div></div>
       </div>
     </section>
     <section class="kart">
@@ -645,7 +644,6 @@ window.IZLEME = (function(){
       <div class="izgara" style="margin-top:12px">
         <div><label for="sIlce">İlçe <span class="zorunlu">*</span></label><select id="sIlce"></select></div>
         <div><label for="sGiren">Raporu giren (Ad Soyad) <span class="zorunlu">*</span></label><input id="sGiren" type="text" autocomplete="name" maxlength="80"></div>
-        <div><label>Kayıt zamanı</label><div id="sZaman" style="padding:10px 12px;border:1px dashed #d6d3cc;border-radius:8px;background:#f7f6f3;font-variant-numeric:tabular-nums">—</div><div class="hafta-bilgi" id="sHaftaBilgi">Gönderdiğiniz anın tarihi ve saati otomatik kaydedilir.</div></div>
       </div>
     </section>
     <section class="kart">
@@ -825,13 +823,6 @@ window.IZLEME = (function(){
      EĞİTİM · HAFTALIK EĞİTİM RAPORU
      ===================================================== */
   function bugun(){ return O.ymd(new Date()); }
-  function egitimHaftaGoster(){
-    var d = new Date(), t = bugun(), h = O.isoHafta(t);
-    $("eZaman").textContent = O.pad(d.getDate()) + "." + O.pad(d.getMonth() + 1) + "." + d.getFullYear() + " " + O.pad(d.getHours()) + ":" + O.pad(d.getMinutes()) + " (otomatik)";
-    if (!h) return;
-    var pzt = O.isoPazartesi(h.yil, h.hafta);
-    $("eHafta").textContent = "Rapor " + h.yil + " · " + h.hafta + ". hafta (" + O.haftaEtiket(O.ymd(pzt)) + ") haftasına kaydedilecek.";
-  }
   function egitimKategorileriCiz(){
     var t = EGITIM_TANIM;
     $("eKategoriler").innerHTML = '<h2>Eğitim faaliyetleri</h2>' + t.kategoriler.map(function(kat){
@@ -849,8 +840,6 @@ window.IZLEME = (function(){
   }
   secenekDoldur($("eIlce"), A.ILCELER, "İlçe seçin…", oku("br_e_ilce"));
   $("eGiren").value = oku("br_e_giren");
-  egitimHaftaGoster();
-  setInterval(egitimHaftaGoster, 30000);
 
   function egitimAc(){ goster("ekranEgitim"); egitimYukle().catch(function(){}); }
 
@@ -898,13 +887,6 @@ window.IZLEME = (function(){
   var V = window.VERI, STK_AYAR = null, STK_HAZIR = null;
   secenekDoldur($("sIlce"), A.ILCELER, "İlçe seçin…", oku("br_s_ilce"));
   $("sGiren").value = oku("br_s_giren");
-  function stkZamanGoster(){
-    var d = new Date(), h = V.buHafta();
-    $("sZaman").textContent = O.pad(d.getDate()) + "." + O.pad(d.getMonth() + 1) + "." + d.getFullYear() + " " + O.pad(d.getHours()) + ":" + O.pad(d.getMinutes()) + " (otomatik)";
-    $("sHaftaBilgi").textContent = "Rapor " + O.haftaEtiket(h) + " haftasına kaydedilecek.";
-  }
-  stkZamanGoster();
-  setInterval(stkZamanGoster, 30000);
   function stkCiz(t){
     var g = 0;
     $("sKalemler").innerHTML = t.gruplar.map(function(grup){
