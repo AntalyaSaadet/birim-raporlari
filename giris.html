@@ -50,7 +50,8 @@ window.AYAR = {
       { k:"aciklama", entry:934755145,  ad:"İletmek istedikleriniz / Bilgi / Açıklama", tur:"uzunmetin", istege:true, sutun:13 }
     ],
     ENTRY_ILCE: 855525018,
-    ENTRY_SORUMLU: 214344112
+    ENTRY_SORUMLU: 214344112,
+    ENTRY_HAFTA: 254238001     // "Rapor haftası" sorusu (isteğe bağlı, Pazartesi tarihi)
   },
 
   /* ---- Eğitim Başkanlığı · Haftalık Eğitim Raporu ---- */
@@ -603,6 +604,7 @@ window.IZLEME = (function(){
       <div class="izgara">
         <div><label for="tIlce">İlçeniz <span class="zorunlu">*</span></label><select id="tIlce"></select></div>
         <div><label for="tSorumlu">İlçe sorumlusu adı soyadı <span class="zorunlu">*</span></label><select id="tSorumlu"></select></div>
+        <div><label for="tHafta">Raporun haftası <span class="zorunlu">*</span></label><select id="tHafta"></select></div>
       </div>
       <p class="not">Adınız listede yoksa İl Teşkilat Başkanlığı'na bildiriniz; isim önce mevcut forma eklenmelidir.</p>
     </section>
@@ -740,6 +742,7 @@ window.IZLEME = (function(){
     secenekDoldur($("tIlce"), A.ILCELER, "İlçe seçin…", oku("br_t_ilce"));
     var isimler = T.SORUMLULAR.slice().sort(function(a,b){ return a.localeCompare(b, "tr"); });
     secenekDoldur($("tSorumlu"), isimler, "Adınızı seçin…", oku("br_t_sorumlu"));
+    haftaSecDoldur($("tHafta"));
     $("tAlanlar").innerHTML = '<h2>Haftalık çalışmalar</h2>' + T.ALANLAR.map(function(f){
       var id = "t_" + f.k, et = '<label for="' + id + '">' + O.esc(f.ad) + (f.istege ? ' <span class="ist">(isteğe bağlı)</span>' : ' <span class="zorunlu">*</span>') + '</label>';
       if (f.tur === "evethayir") {
@@ -771,12 +774,13 @@ window.IZLEME = (function(){
   function bekle(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   /* Gerçek gönderimden sonra kaydın tabloya düştüğünü mevcut pano verisinden doğrular */
   function teskilatDogrula(ilce, sorumlu, baslangic){
+    var hs = $("tHafta").value, gecmis = hs !== O.ymd(O.pazartesi(new Date()));
     var deneme = 0;
     function tur(){
       deneme++;
       return fetch(T.VERI + "&_=" + Date.now(), { cache:"no-store" }).then(function(r){ return r.json(); }).then(function(j){
         var bulundu = (j.rows || []).some(function(r){
-          var d = O.damgaCoz(r[0]); return d && r[1] === ilce && r[2] === sorumlu && d.getTime() >= baslangic - 120000;
+          var d = O.damgaCoz(r[0]); return d && r[1] === ilce && r[2] === sorumlu && (d.getTime() >= baslangic - 120000 || (gecmis && O.ymd(O.pazartesi(d)) === hs && d.getHours() === 20 && d.getMinutes() === 0));
         });
         if (bulundu) return true;
         if (deneme >= 5) return false;
@@ -795,27 +799,28 @@ window.IZLEME = (function(){
     T.ALANLAR.forEach(function(f){ v[f.k] = teskilatDeger(f); if (!f.istege && v[f.k] === "" && !eksik) eksik = f.ad; });
     if (eksik) return mesaj("hata", "Lütfen şu soruyu cevaplayın: " + eksik);
     yaz("br_t_ilce", ilce); yaz("br_t_sorumlu", sorumlu);
-    var simdi = new Date(), btn = $("tGonder");
+    var simdi = new Date(), btn = $("tGonder"), hs = $("tHafta").value;
 
     if (denemeMi()) {
       var satir = new Array(17).fill("");
-      satir[0] = O.zamanDamgasi(simdi); satir[1] = ilce; satir[2] = sorumlu;
+      satir[0] = O.zamanDamgasi(hs === O.ymd(O.pazartesi(simdi)) ? simdi : new Date(+hs.slice(0,4), +hs.slice(5,7) - 1, +hs.slice(8,10) + 6, 20, 0, 0)); satir[1] = ilce; satir[2] = sorumlu;
       T.ALANLAR.forEach(function(f){ satir[f.sutun] = v[f.k]; });
       var d = O.denemeOku(); d.teskilat.push(satir);
       if (!O.denemeYaz(d)) return mesaj("hata", "Deneme kaydı bu tarayıcıda saklanamadı (gizli sekme olabilir).");
-      return bitti(true, "8 Nolu Rapor (deneme)", ilce + " · " + O.haftaEtiket(O.ymd(O.pazartesi(simdi))) + " haftası · Giren: " + sorumlu);
+      return bitti(true, "8 Nolu Rapor (deneme)", ilce + " · " + O.haftaEtiket(hs) + " haftası · Giren: " + sorumlu);
     }
 
     var p = new URLSearchParams();
     p.append("entry." + T.ENTRY_ILCE, ilce);
     p.append("entry." + T.ENTRY_SORUMLU, sorumlu);
+    p.append("entry." + T.ENTRY_HAFTA, hs);
     T.ALANLAR.forEach(function(f){ if (v[f.k] !== "") p.append("entry." + f.entry, v[f.k]); });
     btn.disabled = true; btn.textContent = "Gönderiliyor…";
     fetch(T.FORM_GONDER, { method:"POST", mode:"no-cors", body:p })
       .then(function(){ btn.textContent = "Kayıt kontrol ediliyor…"; return teskilatDogrula(ilce, sorumlu, simdi.getTime()); })
       .then(function(ok){
         btn.disabled = false; btn.textContent = "Raporu Gönder";
-        if (ok) bitti(false, "8 Nolu Rapor", ilce + " · " + O.haftaEtiket(O.ymd(O.pazartesi(simdi))) + " haftası raporu tabloya kaydedildi.");
+        if (ok) bitti(false, "8 Nolu Rapor", ilce + " · " + O.haftaEtiket(hs) + " haftası raporu tabloya kaydedildi.");
         else mesaj("bilgi", "Rapor gönderildi ancak tabloda henüz görünmedi. Birkaç dakika sonra Dashboard'dan kontrol edin; görünmezse tekrar göndermeden önce İl Teşkilat Başkanlığı'na bildirin.");
       })
       .catch(function(){ btn.disabled = false; btn.textContent = "Raporu Gönder"; mesaj("hata", "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."); });
