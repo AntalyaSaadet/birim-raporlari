@@ -618,6 +618,7 @@ window.IZLEME = (function(){
       <div class="izgara" style="margin-top:12px">
         <div><label for="eIlce">İlçe <span class="zorunlu">*</span></label><select id="eIlce"></select></div>
         <div><label for="eGiren">Raporu giren (Ad Soyad) <span class="zorunlu">*</span></label><input id="eGiren" type="text" autocomplete="name" maxlength="80"></div>
+        <div><label for="eHafta">Raporun haftası <span class="zorunlu">*</span></label><select id="eHafta"></select></div>
       </div>
     </section>
     <section class="kart">
@@ -644,6 +645,7 @@ window.IZLEME = (function(){
       <div class="izgara" style="margin-top:12px">
         <div><label for="sIlce">İlçe <span class="zorunlu">*</span></label><select id="sIlce"></select></div>
         <div><label for="sGiren">Raporu giren (Ad Soyad) <span class="zorunlu">*</span></label><input id="sGiren" type="text" autocomplete="name" maxlength="80"></div>
+        <div><label for="sHafta">Raporun haftası <span class="zorunlu">*</span></label><select id="sHafta"></select></div>
       </div>
     </section>
     <section class="kart">
@@ -822,6 +824,22 @@ window.IZLEME = (function(){
   /* =====================================================
      EĞİTİM · HAFTALIK EĞİTİM RAPORU
      ===================================================== */
+  /* Rapor haftası seçimi: son 8 hafta, aylara göre gruplu */
+  function haftaSecDoldur(sel){
+    var bu = O.pazartesi(new Date()), s = "", ay = "";
+    for (var i = 0; i < 8; i++) {
+      var d = new Date(bu); d.setDate(bu.getDate() - 7 * i);
+      var k = O.ymd(d), a = O.AYLAR[d.getMonth()] + " " + d.getFullYear();
+      if (a !== ay) { s += (ay ? "</optgroup>" : "") + '<optgroup label="' + a + '">'; ay = a; }
+      s += '<option value="' + k + '"' + (i === 0 ? " selected" : "") + '>' + O.haftaEtiket(k).replace(/ \d{4}$/, "") + (i === 0 ? " (bu hafta)" : "") + '</option>';
+    }
+    sel.innerHTML = s + "</optgroup>";
+  }
+  /* Seçilen hafta bu haftaysa bugünün tarihi, geçmiş haftaysa o haftanın Pazar günü */
+  function secilenTarih(hs){
+    if (hs === O.ymd(O.pazartesi(new Date()))) return O.ymd(new Date());
+    var p = hs.split("-"); return O.ymd(new Date(+p[0], +p[1] - 1, +p[2] + 6));
+  }
   function bugun(){ return O.ymd(new Date()); }
   function egitimKategorileriCiz(){
     var t = EGITIM_TANIM;
@@ -840,13 +858,14 @@ window.IZLEME = (function(){
   }
   secenekDoldur($("eIlce"), A.ILCELER, "İlçe seçin…", oku("br_e_ilce"));
   $("eGiren").value = oku("br_e_giren");
+  haftaSecDoldur($("eHafta"));
 
   function egitimAc(){ goster("ekranEgitim"); egitimYukle().catch(function(){}); }
 
   $("ekranEgitim").addEventListener("submit", function(ev){
     ev.preventDefault(); mesaj();
     if (!EGITIM_TANIM) return mesaj("hata", "Form henüz yüklenmedi, lütfen birkaç saniye sonra tekrar deneyin.");
-    var ilce = $("eIlce").value, giren = $("eGiren").value.trim(), tarih = bugun();
+    var ilce = $("eIlce").value, giren = $("eGiren").value.trim(), tarih = secilenTarih($("eHafta").value);
     if (!ilce) return mesaj("hata", "Lütfen ilçenizi seçin.");
     if (giren.length < 3 || giren.indexOf(" ") < 0) return mesaj("hata", "Lütfen adınızı ve soyadınızı birlikte yazın.");
     var h = O.isoHafta(tarih); if (!h) return mesaj("hata", "Tarih hesaplanamadı, lütfen sayfayı yenileyin.");
@@ -887,6 +906,7 @@ window.IZLEME = (function(){
   var V = window.VERI, STK_AYAR = null, STK_HAZIR = null;
   secenekDoldur($("sIlce"), A.ILCELER, "İlçe seçin…", oku("br_s_ilce"));
   $("sGiren").value = oku("br_s_giren");
+  haftaSecDoldur($("sHafta"));
   function stkCiz(t){
     var g = 0;
     $("sKalemler").innerHTML = t.gruplar.map(function(grup){
@@ -909,7 +929,7 @@ window.IZLEME = (function(){
   $("ekranStk").addEventListener("submit", function(ev){
     ev.preventDefault(); mesaj();
     if (!STK_AYAR) return mesaj("hata", "Form henüz yüklenmedi, lütfen birkaç saniye sonra tekrar deneyin.");
-    var ilce = $("sIlce").value, giren = $("sGiren").value.trim().replace(/\s+/g, " "), hafta = V.buHafta(), tarih = O.ymd(new Date());
+    var ilce = $("sIlce").value, giren = $("sGiren").value.trim().replace(/\s+/g, " "), hafta = $("sHafta").value, tarih = secilenTarih(hafta);
     if (!ilce) return mesaj("hata", "Lütfen ilçenizi seçin.");
     if (giren.length < 3 || giren.indexOf(" ") < 0) return mesaj("hata", "Lütfen adınızı ve soyadınızı birlikte yazın.");
     var hata = "", kontrol = function(x, ad){ if (x !== "" && !/^\d+$/.test(x)) hata = hata || (ad + ": yalnızca 0 veya pozitif tam sayı girin."); };
