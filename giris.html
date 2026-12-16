@@ -51,7 +51,7 @@ window.AYAR = {
     ],
     ENTRY_ILCE: 855525018,
     ENTRY_SORUMLU: 214344112,
-    ENTRY_HAFTA: 254238001     // "Rapor haftası" sorusu (isteğe bağlı, Pazartesi tarihi)
+    ENTRY_HAFTA: 254238001     // "Rapor haftası" açılır menüsü (isteğe bağlı; etiketler "8 Nolu Hafta Listesi" betiğiyle her saat güncellenir)
   },
 
   /* ---- Eğitim Başkanlığı · Haftalık Eğitim Raporu ---- */
@@ -813,7 +813,7 @@ window.IZLEME = (function(){
     var p = new URLSearchParams();
     p.append("entry." + T.ENTRY_ILCE, ilce);
     p.append("entry." + T.ENTRY_SORUMLU, sorumlu);
-    p.append("entry." + T.ENTRY_HAFTA, hs);
+    if (hs !== O.ymd(O.pazartesi(simdi))) p.append("entry." + T.ENTRY_HAFTA, O.haftaEtiket(hs));   // geçmiş hafta: formdaki açılır menü etiketi
     T.ALANLAR.forEach(function(f){ if (v[f.k] !== "") p.append("entry." + f.entry, v[f.k]); });
     btn.disabled = true; btn.textContent = "Gönderiliyor…";
     fetch(T.FORM_GONDER, { method:"POST", mode:"no-cors", body:p })
